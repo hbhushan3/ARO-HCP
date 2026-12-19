@@ -20,14 +20,12 @@ resourceGroups:
     environments:
     - int
     regions:
-    - uksouth
     - westus3
   - clouds:
     - public
     environments:
     - stg
     regions:
-    - uksouth
     - westus3
   - clouds:
     - public
@@ -246,6 +244,11 @@ resourceGroups:
       maximumRetryCount: 3
       durationBetweenRetries: 1m
       honorRetryBudgetWhenFailingFast: true
+  - name: kusto-cost-reporter
+    action: ARM
+    template: templates/kusto-cost-reporter.bicep
+    parameters: configurations/kusto-cost-reporter.tmpl.bicepparam
+    deploymentLevel: ResourceGroup
   - name: housekeeping
     action: Shell
     command: ./global-housekeeping.sh
@@ -253,6 +256,19 @@ resourceGroups:
     variables:
     - name: GLOBAL_RESOURCE_GROUP
       configRef: global.rg
+    - name: GLOBAL_KEY_VAULT
+      configRef: global.keyVault.name
+    # secrets removed from data/encryptedsecrets.yaml whose vault copies housekeeping deletes (comma-separated, no spaces)
+    - name: RETIRED_KEY_VAULT_SECRETS
+      value: quay-io-bearer,acm-d-username,acm-d-password
+    # cache rules removed from global-acr.bicep whose ACR resources housekeeping deletes (comma-separated, no spaces);
+    # the credential sets' orphaned Key Vault role assignments are removed by the cleanup-sweeper shared-leftovers workflow
+    - name: RETIRED_ACR_CACHE_RULES
+      value: acm-d-multicluster-engine,governance-policy-propagator-acm-216
+    - name: SVC_ACR_NAME
+      configRef: acr.svc.name
+    - name: JOB_NAME_PREFIX
+      configRef: imageSync.ocMirror.jobNamePrefix
     shellIdentity:
       input:
         resourceGroup: singleton
